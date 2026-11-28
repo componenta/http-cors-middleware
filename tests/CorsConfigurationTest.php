@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Componenta\Http\Middleware\Cors\Tests;
 
 use Componenta\Http\Middleware\Cors\CorsConfiguration;
-use Componenta\Http\Middleware\Cors\Origin;
+use Componenta\Http\Origin;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -17,7 +17,7 @@ final class CorsConfigurationTest extends TestCase
         $config = new CorsConfiguration();
 
         self::assertSame([], $config->allowedOrigins);
-        self::assertFalse($config->allowsOrigin(Origin::parse('https://example.test') ?? self::fail()));
+        self::assertFalse($config->allowsOrigin(Origin::fromSerialized('https://example.test') ?? self::fail()));
     }
 
     #[DataProvider('credentialedUnsafeOrigins')]
@@ -168,9 +168,9 @@ final class CorsConfigurationTest extends TestCase
             'https://example.com',
             'https://api.example.com:8443',
         ], $config->allowedOrigins);
-        self::assertTrue($config->allowsOrigin(Origin::parse('https://example.com') ?? self::fail()));
-        self::assertTrue($config->allowsOrigin(Origin::parse('https://api.example.com:8443') ?? self::fail()));
-        self::assertFalse($config->allowsOrigin(Origin::parse('https://sub.example.com') ?? self::fail()));
+        self::assertTrue($config->allowsOrigin(Origin::fromSerialized('https://example.com') ?? self::fail()));
+        self::assertTrue($config->allowsOrigin(Origin::fromSerialized('https://api.example.com:8443') ?? self::fail()));
+        self::assertFalse($config->allowsOrigin(Origin::fromSerialized('https://sub.example.com') ?? self::fail()));
     }
 
     public function testRejectsInvalidOriginPattern(): void

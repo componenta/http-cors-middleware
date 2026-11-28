@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Componenta\Http\Middleware\Cors;
 
+use Componenta\Http\HttpMethod;
+use Componenta\Http\Origin;
 use InvalidArgumentException;
 
 final readonly class CorsConfiguration
@@ -97,7 +99,7 @@ final readonly class CorsConfiguration
 
     public function allowsMethod(string $method): bool
     {
-        if (!self::validToken($method)) {
+        if (!HttpMethod::isValid($method)) {
             return false;
         }
 
@@ -162,7 +164,7 @@ final readonly class CorsConfiguration
             return null;
         }
 
-        $parsed = Origin::parse($origin);
+        $parsed = Origin::fromSerialized($origin);
 
         return $parsed === null ? null : (string) $parsed;
     }
@@ -176,7 +178,7 @@ final readonly class CorsConfiguration
         $normalized = [];
 
         foreach ($methods as $method) {
-            if (!is_string($method) || ($method !== '*' && !self::validToken($method))) {
+            if (!is_string($method) || ($method !== '*' && !HttpMethod::isValid($method))) {
                 throw new InvalidArgumentException('Allowed CORS methods must be valid HTTP methods or "*".');
             }
 

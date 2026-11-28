@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Componenta\Http\Middleware\Cors;
 
+use Componenta\Http\Origin;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -39,7 +40,7 @@ final readonly class CorsMiddleware implements MiddlewareInterface
         $originHeader = $request->getHeaderLine('Origin');
 
         if ($originHeader !== '') {
-            $origin = Origin::parse($originHeader);
+            $origin = Origin::fromSerialized($originHeader);
 
             if ($origin !== null && $this->config->allowsOrigin($origin)
                 && $this->config->allowsMethod($request->getMethod())) {
@@ -62,7 +63,7 @@ final readonly class CorsMiddleware implements MiddlewareInterface
         $vary = ['Origin', 'Access-Control-Request-Method', 'Access-Control-Request-Headers', 'Access-Control-Request-Private-Network'];
         $privateNetwork = $request->getHeaderLine('Access-Control-Request-Private-Network');
 
-        $origin = Origin::parse($request->getHeaderLine('Origin'));
+        $origin = Origin::fromSerialized($request->getHeaderLine('Origin'));
 
         if ($origin === null || !$this->config->allowsOrigin($origin)) {
             return $this->preflightRejected($vary);

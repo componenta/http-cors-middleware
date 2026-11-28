@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Componenta\Http\Middleware\Cors\Tests;
 
-use Componenta\Http\Middleware\Cors\Origin;
+use Componenta\Http\Origin;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -12,7 +12,7 @@ final class OriginTest extends TestCase
 {
     public function testNormalizesSchemeHostAndStandardPort(): void
     {
-        $origin = Origin::parse('HTTPS://Example.COM:443');
+        $origin = Origin::fromSerialized('HTTPS://Example.COM:443');
 
         self::assertNotNull($origin);
         self::assertSame('https://example.com', (string) $origin);
@@ -21,7 +21,7 @@ final class OriginTest extends TestCase
 
     public function testAcceptsExplicitOpaqueNullOrigin(): void
     {
-        $origin = Origin::parse('null');
+        $origin = Origin::fromSerialized('null');
 
         self::assertNotNull($origin);
         self::assertSame('null', (string) $origin);
@@ -31,7 +31,7 @@ final class OriginTest extends TestCase
     #[DataProvider('invalidSerializedOrigins')]
     public function testRejectsInvalidSerializedOrigin(string $value): void
     {
-        self::assertNull(Origin::parse($value));
+        self::assertNull(Origin::fromSerialized($value));
     }
 
     /**

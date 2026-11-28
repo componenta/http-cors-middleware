@@ -156,3 +156,7 @@ The normative CORS processing model is defined by the WHATWG Fetch Living Standa
 The configured method allowlist applies to response exposure on actual requests as well as preflight. Disallowed simple requests still reach the application; their responses omit CORS permission headers. Use application authentication, authorization and CSRF protection independently.
 
 The middleware is the sole owner of CORS permission headers on both downstream and factory-created responses. Preflight `Vary` includes the private-network request header even when absent or disabled, because its presence can alter the result.
+
+## Migration to 4.x
+
+`Origin` is now provided by `Componenta\Http\Origin` (use `fromSerialized()` instead of the former `parse()`). Method validation is shared with `componenta/http` 2.x. CORS authorization rules remain unchanged.
