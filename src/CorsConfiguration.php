@@ -61,12 +61,10 @@ final readonly class CorsConfiguration
         $this->headerIndex = array_fill_keys($this->allowedHeaders, true);
 
         if ($allowCredentials) {
-            foreach ($this->allowedOrigins as $origin) {
-                if ($origin === '*') {
-                    throw new InvalidArgumentException(
-                        'Credentialed CORS requires explicit non-opaque origins; wildcards and "null" are not allowed.',
-                    );
-                }
+            if ($this->hasOriginWildcard()) {
+                throw new InvalidArgumentException(
+                    'Credentialed CORS requires explicit non-opaque origins; wildcards and "null" are not allowed.',
+                );
             }
 
             if (in_array('*', $this->exposedHeaders, true)) {
@@ -76,14 +74,8 @@ final readonly class CorsConfiguration
             }
         }
 
-        if ($allowPrivateNetwork) {
-            foreach ($this->allowedOrigins as $origin) {
-                if ($origin === '*') {
-                    throw new InvalidArgumentException(
-                        'Private Network Access requires explicit non-opaque origins.',
-                    );
-                }
-            }
+        if ($allowPrivateNetwork && $this->hasOriginWildcard()) {
+            throw new InvalidArgumentException('Private Network Access requires explicit non-opaque origins.');
         }
     }
 
@@ -134,6 +126,7 @@ final readonly class CorsConfiguration
     private static function normalizeOrigins(array $origins): array
     {
         $normalized = [];
+        $seen = [];
 
         foreach ($origins as $origin) {
             if (!is_string($origin) || $origin === '') {
@@ -146,8 +139,9 @@ final readonly class CorsConfiguration
                 throw new InvalidArgumentException(sprintf('Invalid CORS origin "%s".', $origin));
             }
 
-            if (!in_array($value, $normalized, true)) {
+            if (!isset($seen[$value])) {
                 $normalized[] = $value;
+                $seen[$value] = true;
             }
         }
 
@@ -176,14 +170,16 @@ final readonly class CorsConfiguration
     private static function normalizeMethods(array $methods): array
     {
         $normalized = [];
+        $seen = [];
 
         foreach ($methods as $method) {
             if (!is_string($method) || ($method !== '*' && !HttpMethod::isValid($method))) {
                 throw new InvalidArgumentException('Allowed CORS methods must be valid HTTP methods or "*".');
             }
 
-            if (!in_array($method, $normalized, true)) {
+            if (!isset($seen[$method])) {
                 $normalized[] = $method;
+                $seen[$method] = true;
             }
         }
 
@@ -197,6 +193,7 @@ final readonly class CorsConfiguration
     private static function normalizeFieldNames(array $headers, string $label): array
     {
         $normalized = [];
+        $seen = [];
 
         foreach ($headers as $header) {
             if (!is_string($header) || ($header !== '*' && !self::validToken($header))) {
@@ -208,8 +205,9 @@ final readonly class CorsConfiguration
 
             $header = $header === '*' ? '*' : strtolower($header);
 
-            if (!in_array($header, $normalized, true)) {
+            if (!isset($seen[$header])) {
                 $normalized[] = $header;
+                $seen[$header] = true;
             }
         }
 

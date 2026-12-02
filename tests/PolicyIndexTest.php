@@ -10,6 +10,23 @@ use PHPUnit\Framework\TestCase;
 
 final class PolicyIndexTest extends TestCase
 {
+    public function testNormalizationPreservesFirstOccurrenceAndStringTokens(): void
+    {
+        $config = new CorsConfiguration(
+            allowedOrigins: ['HTTPS://APP.EXAMPLE:443', 'https://api.example', 'https://app.example'],
+            allowedMethods: ['GET', 'custom', 'GET', '01', '1', '01'],
+            allowedHeaders: ['1', 'X-First', 'x-first', '01', '1'],
+            exposedHeaders: ['X-Second', 'X-First', 'x-second'],
+        );
+
+        self::assertSame(['https://app.example', 'https://api.example'], $config->allowedOrigins);
+        self::assertSame(['GET', 'custom', '01', '1'], $config->allowedMethods);
+        self::assertSame(['1', 'x-first', '01'], $config->allowedHeaders);
+        self::assertSame(['x-second', 'x-first'], $config->exposedHeaders);
+        self::assertTrue($config->allowsMethod('1'));
+        self::assertTrue($config->allowsHeaders(['01', '1']));
+    }
+
     public function testNormalizedPolicyKeepsExactMatchingSemantics(): void
     {
         $config = new CorsConfiguration(

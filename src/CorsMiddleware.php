@@ -23,6 +23,13 @@ final readonly class CorsMiddleware implements MiddlewareInterface
         'Access-Control-Allow-Private-Network',
     ];
 
+    private const array PREFLIGHT_SUCCESS_HEADERS_TO_REMOVE = [
+        ...self::CONTROLLED_RESPONSE_HEADERS,
+        'Content-Length',
+        'Transfer-Encoding',
+        'Trailer',
+    ];
+
     public function __construct(
         private CorsConfiguration $config,
         private ResponseFactoryInterface $responseFactory,
@@ -36,7 +43,7 @@ final readonly class CorsMiddleware implements MiddlewareInterface
             return $this->handlePreflight($request);
         }
 
-        $response = $this->stripControlledHeaders($handler->handle($request));
+        $response = $this->stripHeaders($handler->handle($request), self::CONTROLLED_RESPONSE_HEADERS);
         $originHeader = $request->getHeaderLine('Origin');
 
         if ($originHeader !== '') {
@@ -63,7 +70,8 @@ final readonly class CorsMiddleware implements MiddlewareInterface
         $vary = ['Origin', 'Access-Control-Request-Method', 'Access-Control-Request-Headers', 'Access-Control-Request-Private-Network'];
         $privateNetwork = $request->getHeaderLine('Access-Control-Request-Private-Network');
 
-        $origin = Origin::fromSerialized($request->getHeaderLine('Origin'));
+        $originHeader = $request->getHeaderLine('Origin');
+        $origin = Origin::fromSerialized($originHeader);
 
         if ($origin === null || !$this->config->allowsOrigin($origin)) {
             return $this->preflightRejected($vary);
@@ -75,9 +83,9 @@ final readonly class CorsMiddleware implements MiddlewareInterface
             return $this->preflightRejected($vary);
         }
 
-        $requestedHeaders = $this->parseRequestedHeaders(
-            $request->getHeaderLine('Access-Control-Request-Headers'),
-        );
+        $requestedHeaders = $request->hasHeader('Access-Control-Request-Headers')
+            ? $this->parseRequestedHeaders($request->getHeaderLine('Access-Control-Request-Headers'))
+            : [];
 
         if ($requestedHeaders === null || !$this->config->allowsHeaders($requestedHeaders)) {
             return $this->preflightRejected($vary);
@@ -89,8 +97,8 @@ final readonly class CorsMiddleware implements MiddlewareInterface
             }
         }
 
-        $response = $this->stripControlledHeaders($this->responseFactory->createResponse(204))
-            ->withHeader('Access-Control-Allow-Origin', $this->resolveAllowOrigin($request->getHeaderLine('Origin')))
+        $response = $this->stripHeaders($this->responseFactory->createResponse(204), self::PREFLIGHT_SUCCESS_HEADERS_TO_REMOVE)
+            ->withHeader('Access-Control-Allow-Origin', $this->resolveAllowOrigin($originHeader))
             ->withHeader('Access-Control-Allow-Methods', $this->resolveAllowMethods($requestedMethod));
 
         if ($requestedHeaders !== []) {
@@ -121,7 +129,7 @@ final readonly class CorsMiddleware implements MiddlewareInterface
     private function preflightRejected(array $vary): ResponseInterface
     {
         return $this->addVary(
-            $this->stripControlledHeaders($this->responseFactory->createResponse(403))
+            $this->stripHeaders($this->responseFactory->createResponse(403), self::CONTROLLED_RESPONSE_HEADERS)
                 ->withHeader('Cache-Control', 'no-store')
                 ->withHeader('Pragma', 'no-cache'),
             ...$vary,
@@ -209,14 +217,14 @@ final readonly class CorsMiddleware implements MiddlewareInterface
     private function parseRequestedHeaders(string $value): ?array
     {
         if ($value === '') {
-            return [];
+            return null;
         }
 
         $headers = [];
         $seen = [];
 
         foreach (explode(',', $value) as $part) {
-            $header = trim($part);
+            $header = trim($part, " \t");
 
             if ($header === '' || preg_match("@^[!#$%&'*+.^_\x60|~0-9A-Za-z-]+$@D", $header) !== 1) {
                 return null;
@@ -233,9 +241,10 @@ final readonly class CorsMiddleware implements MiddlewareInterface
         return $headers;
     }
 
-    private function stripControlledHeaders(ResponseInterface $response): ResponseInterface
+    /** @param list<string> $headers */
+    private function stripHeaders(ResponseInterface $response, array $headers): ResponseInterface
     {
-        foreach (self::CONTROLLED_RESPONSE_HEADERS as $header) {
+        foreach ($headers as $header) {
             if ($response->hasHeader($header)) {
                 $response = $response->withoutHeader($header);
             }

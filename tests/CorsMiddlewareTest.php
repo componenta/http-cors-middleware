@@ -266,6 +266,7 @@ final class CorsMiddlewareTest extends TestCase
         foreach ([
             ['Origin' => '', 'Access-Control-Request-Method' => 'POST'],
             ['Origin' => 'https://app.example', 'Access-Control-Request-Method' => ''],
+            ['Origin' => 'https://app.example', 'Access-Control-Request-Method' => 'POST', 'Access-Control-Request-Headers' => ''],
             ['Origin' => 'https://app.example', 'Access-Control-Request-Method' => 'POST', 'Access-Control-Request-Private-Network' => ''],
         ] as $headers) {
             $request = new ServerRequest('OPTIONS', 'https://api.example/data');
@@ -312,6 +313,27 @@ final class CorsMiddlewareTest extends TestCase
         self::assertSame(403, $rejected->getStatusCode());
         self::assertFalse($rejected->hasHeader('Access-Control-Allow-Origin'));
         self::assertFalse($rejected->hasHeader('Access-Control-Allow-Credentials'));
+        self::assertSame(0, $handler->calls);
+    }
+
+    public function testSuccessfulPreflightRemovesFactoryContentLength(): void
+    {
+        $defaultResponse = new Response(204, ['Content-Length' => '0', 'X-Request-Id' => 'example']);
+        $factory = $this->createStub(\Psr\Http\Message\ResponseFactoryInterface::class);
+        $factory->method('createResponse')->willReturn($defaultResponse);
+        $middleware = new CorsMiddleware(new CorsConfiguration(allowedOrigins: ['https://app.example']), $factory);
+        $handler = new CorsHandler(new Response(500));
+        $request = (new ServerRequest('OPTIONS', 'https://api.example/data'))
+            ->withHeader('Origin', 'https://app.example')
+            ->withHeader('Access-Control-Request-Method', 'POST');
+
+        $response = $middleware->process($request, $handler);
+
+        self::assertSame(204, $response->getStatusCode());
+        self::assertFalse($response->hasHeader('Content-Length'));
+        self::assertSame('', (string) $response->getBody());
+        self::assertSame('example', $response->getHeaderLine('X-Request-Id'));
+        self::assertSame('0', $defaultResponse->getHeaderLine('Content-Length'));
         self::assertSame(0, $handler->calls);
     }
 

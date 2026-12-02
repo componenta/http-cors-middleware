@@ -74,7 +74,7 @@ A CORS preflight is intercepted only when the request contains:
 
 The requested method and header names are validated using HTTP token/field-name grammar. HTTP method matching is case-sensitive as required by RFC 9110; custom method spelling is preserved exactly. Malformed or disallowed requests receive 403 and are not forwarded to the application.
 
-Successful preflights receive 204 plus the configured CORS response fields.
+Successful preflights receive 204 plus the configured CORS response fields. Supply a factory that creates an empty 204. The middleware removes body framing fields from successful preflights and preserves unrelated response metadata. Omit the optional request-headers field when the list is empty. When present, it must contain field names.
 
 `Authorization` is a CORS non-wildcard request header. Therefore, when `allowedHeaders: ['*']` is used and the preflight requests `Authorization`, the middleware explicitly returns the requested header names instead of `Access-Control-Allow-Headers: *`.
 
@@ -149,6 +149,8 @@ The repository quality workflow verifies:
 - PHPStan level max over `src` and `tests`;
 - PHPUnit security/protocol regression tests.
 
+Development runs use the checked HTTP 2 source through a temporary Composer manifest. Release verification and tag runs use the published dependency graph.
+
 ## Standards
 
 The normative CORS processing model is defined by the WHATWG Fetch Living Standard. HTTP field syntax and cache semantics follow RFC 9110. Origin semantics are based on RFC 6454.
@@ -159,4 +161,4 @@ The middleware is the sole owner of CORS permission headers on both downstream a
 
 ## Migration to 4.x
 
-`Origin` is now provided by `Componenta\Http\Origin` (use `fromSerialized()` instead of the former `parse()`). Method validation is shared with `componenta/http` 2.x. CORS authorization rules remain unchanged.
+`Origin` and HTTP method validation require `componenta/http` 2.x. Use `Componenta\Http\Origin::fromSerialized()` and pass that type to `allowsOrigin()`. Shared parsing uses WHATWG-compatible IPv6 serialization and rejects ambiguous numeric hostnames. The configured method allowlist governs exposure on actual responses as well as preflight.

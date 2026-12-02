@@ -7,6 +7,9 @@ on:
 permissions:
   contents: read
 
+env:
+  COMPOSER: .composer-development.json
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -23,7 +26,11 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: none
-          tools: composer:2.9.8@sha256:59b2c50e10cafa0d8efc19ede9a326d782f096c674a26baf98cf042ce23de890
+          tools: composer:2.9.8
+      - name: Verify Composer checksum
+        run: printf '%s  %s\n' '59b2c50e10cafa0d8efc19ede9a326d782f096c674a26baf98cf042ce23de890' "$(command -v composer)" | sha256sum --check
+      - run: COMPOSER=composer.json composer validate --strict
+      - uses: ./.github/actions/http-development
       - run: composer validate --strict
       - if: matrix.dependencies == 'highest'
         run: composer update --no-interaction --prefer-dist --no-progress
@@ -44,7 +51,11 @@ jobs:
         with:
           php-version: '8.5'
           coverage: pcov
-          tools: composer:2.9.8@sha256:59b2c50e10cafa0d8efc19ede9a326d782f096c674a26baf98cf042ce23de890
+          tools: composer:2.9.8
+      - name: Verify Composer checksum
+        run: printf '%s  %s\n' '59b2c50e10cafa0d8efc19ede9a326d782f096c674a26baf98cf042ce23de890' "$(command -v composer)" | sha256sum --check
+      - run: COMPOSER=composer.json composer validate --strict
+      - uses: ./.github/actions/http-development
       - run: composer validate --strict
       - run: composer update --no-interaction --prefer-dist --no-progress
       - run: composer audit

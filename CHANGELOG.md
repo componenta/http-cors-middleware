@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Require Componenta HTTP 2 and use its public `Origin` type and method validation.
+- Apply the configured method allowlist to actual responses and preflights.
+- Validate the optional preflight header list when present and remove body framing fields from the successful 204.
+- Preserve the first occurrence and spelling of normalized policy tokens while building lookup indexes.
+
 ## v3.0.0
 
 ### Security
