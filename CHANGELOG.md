@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## v4.0.0
 
-- Require Componenta HTTP 2 and use its public `Origin` type and method validation.
+- Require Componenta HTTP 2 and use its public `Componenta\Http\Origin` type and method validation. Replace imports of the removed `Componenta\Http\Middleware\Cors\Origin` class.
 - Apply the configured method allowlist to actual responses and preflights.
 - Validate the optional preflight header list when present and remove body framing fields from the successful 204.
 - Preserve the first occurrence and spelling of normalized policy tokens while building lookup indexes.
