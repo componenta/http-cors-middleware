@@ -49,10 +49,5 @@
             }
         }
     },
-    "prefer-stable": true,
-    "extra": {
-        "branch-alias": {
-            "dev-fix/middleware-security-audit": "4.0.x-dev"
-        }
-    }
+    "prefer-stable": true
 }
