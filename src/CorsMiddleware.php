@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Componenta\Http\Middleware\Cors;
 
+use Componenta\Http\HttpToken;
 use Componenta\Http\Origin;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -226,7 +227,7 @@ final readonly class CorsMiddleware implements MiddlewareInterface
         foreach (explode(',', $value) as $part) {
             $header = trim($part, " \t");
 
-            if ($header === '' || preg_match("@^[!#$%&'*+.^_\x60|~0-9A-Za-z-]+$@D", $header) !== 1) {
+            if (!HttpToken::isValid($header)) {
                 return null;
             }
 

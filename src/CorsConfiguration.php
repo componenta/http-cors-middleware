@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Componenta\Http\Middleware\Cors;
 
 use Componenta\Http\HttpMethod;
+use Componenta\Http\HttpToken;
 use Componenta\Http\Origin;
 use InvalidArgumentException;
 
@@ -104,7 +105,7 @@ final readonly class CorsConfiguration
     public function allowsHeaders(array $headers): bool
     {
         foreach ($headers as $header) {
-            if (!is_string($header) || !self::validToken($header)) {
+            if (!is_string($header) || !HttpToken::isValid($header)) {
                 return false;
             }
 
@@ -196,7 +197,7 @@ final readonly class CorsConfiguration
         $seen = [];
 
         foreach ($headers as $header) {
-            if (!is_string($header) || ($header !== '*' && !self::validToken($header))) {
+            if (!is_string($header) || ($header !== '*' && !HttpToken::isValid($header))) {
                 throw new InvalidArgumentException(sprintf(
                     'CORS %s must be valid HTTP field names or "*".',
                     $label,
@@ -212,11 +213,5 @@ final readonly class CorsConfiguration
         }
 
         return $normalized;
-    }
-
-    private static function validToken(string $value): bool
-    {
-        return $value !== ''
-            && preg_match("@^[!#$%&'*+.^_\x60|~0-9A-Za-z-]+$@D", $value) === 1;
     }
 }
