@@ -6,6 +6,7 @@ namespace Componenta\Http\Middleware\Cors;
 
 use Componenta\Http\HttpToken;
 use Componenta\Http\Origin;
+use Componenta\Http\Vary;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -256,47 +257,8 @@ final readonly class CorsMiddleware implements MiddlewareInterface
 
     private function addVary(ResponseInterface $response, string ...$headers): ResponseInterface
     {
-        $current = [];
-        $seen = [];
+        $names = Vary::merge($response->getHeader('Vary'), ...$headers);
 
-        foreach ($response->getHeader('Vary') as $line) {
-            foreach (explode(',', $line) as $part) {
-                $value = trim($part);
-
-                if ($value === '') {
-                    continue;
-                }
-
-                if ($value === '*') {
-                    return $response->withHeader('Vary', '*');
-                }
-
-                $key = strtolower($value);
-                if (!isset($seen[$key])) {
-                    $current[] = $value;
-                    $seen[$key] = true;
-                }
-            }
-        }
-
-        foreach ($headers as $header) {
-            $header = trim($header);
-
-            if ($header === '') {
-                continue;
-            }
-
-            if ($header === '*') {
-                return $response->withHeader('Vary', '*');
-            }
-
-            $key = strtolower($header);
-            if (!isset($seen[$key])) {
-                $current[] = $header;
-                $seen[$key] = true;
-            }
-        }
-
-        return $response->withHeader('Vary', implode(', ', $current));
+        return $response->withHeader('Vary', implode(', ', $names));
     }
 }

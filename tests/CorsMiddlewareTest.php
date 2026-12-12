@@ -308,9 +308,14 @@ final class CorsMiddlewareTest extends TestCase
         foreach (['Access-Control-Allow-Credentials', 'Access-Control-Allow-Headers', 'Access-Control-Allow-Private-Network', 'Access-Control-Expose-Headers', 'Access-Control-Max-Age'] as $name) {
             self::assertFalse($response->hasHeader($name));
         }
-        self::assertStringContainsString('Accept-Encoding', $response->getHeaderLine('Vary'));
+        $vary = [
+            'Accept-Encoding, Origin, Access-Control-Request-Method, '
+            . 'Access-Control-Request-Headers, Access-Control-Request-Private-Network',
+        ];
+        self::assertSame($vary, $response->getHeader('Vary'));
         $rejected = $middleware->process($request->withHeader('Origin', 'https://other.example'), $handler);
         self::assertSame(403, $rejected->getStatusCode());
+        self::assertSame($vary, $rejected->getHeader('Vary'));
         self::assertFalse($rejected->hasHeader('Access-Control-Allow-Origin'));
         self::assertFalse($rejected->hasHeader('Access-Control-Allow-Credentials'));
         self::assertSame(0, $handler->calls);
@@ -396,16 +401,28 @@ final class CorsMiddlewareTest extends TestCase
         );
     }
 
+    public function testVaryMergesMultipleLinesIntoOneAndPreservesTheFirstSpelling(): void
+    {
+        $middleware = $this->middleware(new CorsConfiguration());
+        $handler = new CorsHandler(new Response(200, [
+            'Vary' => ['Accept-Encoding, oRiGin, ', 'accept-encoding, , X-Locale'],
+        ]));
+
+        $response = $middleware->process(new ServerRequest('GET', 'https://api.example/data'), $handler);
+
+        self::assertSame(['Accept-Encoding, oRiGin, X-Locale'], $response->getHeader('Vary'));
+    }
+
     public function testExistingVaryWildcardRemainsWildcard(): void
     {
         $middleware = $this->middleware(new CorsConfiguration());
 
         $response = $middleware->process(
             new ServerRequest('GET', 'https://api.example/data'),
-            new CorsHandler(new Response(200, ['Vary' => '*'])),
+            new CorsHandler(new Response(200, ['Vary' => ['Origin', 'X-Locale, *, Accept']])),
         );
 
-        self::assertSame('*', $response->getHeaderLine('Vary'));
+        self::assertSame(['*'], $response->getHeader('Vary'));
     }
 
     private function middleware(CorsConfiguration $config): CorsMiddleware
