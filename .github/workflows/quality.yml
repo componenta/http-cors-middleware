@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  HTTP_PRIMITIVES_SHA: b2f373114fe45e82d38ac882b0fa021239582112
+  HTTP_PRIMITIVES_SHA: d4706875396bdea2462aa4efa1a458c0ec1a3f89
 
 jobs:
   test:
@@ -34,7 +34,6 @@ jobs:
 
         name: Pin componenta/http with the shared Vary merger
         if: >-
-          github.ref == 'refs/heads/refactor/shared-http-tokens' ||
           github.ref == 'refs/heads/refactor/shared-contracts-20261212' ||
           github.head_ref == 'refactor/shared-contracts-20261212'
         shell: bash
@@ -83,7 +82,6 @@ jobs:
 
         name: Verify the installed HTTP primitives
         if: >-
-          github.ref == 'refs/heads/refactor/shared-http-tokens' ||
           github.ref == 'refs/heads/refactor/shared-contracts-20261212' ||
           github.head_ref == 'refactor/shared-contracts-20261212'
         shell: bash
