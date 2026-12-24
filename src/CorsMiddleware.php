@@ -70,7 +70,9 @@ final readonly class CorsMiddleware implements MiddlewareInterface
     private function handlePreflight(ServerRequestInterface $request): ResponseInterface
     {
         $vary = ['Origin', 'Access-Control-Request-Method', 'Access-Control-Request-Headers', 'Access-Control-Request-Private-Network'];
-        $privateNetwork = $request->getHeaderLine('Access-Control-Request-Private-Network');
+        if ($request->hasHeader('Access-Control-Request-Private-Network')) {
+            return $this->preflightRejected($vary);
+        }
 
         $originHeader = $request->getHeaderLine('Origin');
         $origin = Origin::fromSerialized($originHeader);
@@ -93,12 +95,6 @@ final readonly class CorsMiddleware implements MiddlewareInterface
             return $this->preflightRejected($vary);
         }
 
-        if ($request->hasHeader('Access-Control-Request-Private-Network')) {
-            if ($privateNetwork !== 'true' || !$this->config->allowPrivateNetwork) {
-                return $this->preflightRejected($vary);
-            }
-        }
-
         $response = $this->stripHeaders($this->responseFactory->createResponse(204), self::PREFLIGHT_SUCCESS_HEADERS_TO_REMOVE)
             ->withHeader('Access-Control-Allow-Origin', $this->resolveAllowOrigin($originHeader))
             ->withHeader('Access-Control-Allow-Methods', $this->resolveAllowMethods($requestedMethod));
@@ -116,10 +112,6 @@ final readonly class CorsMiddleware implements MiddlewareInterface
 
         if ($this->config->allowCredentials) {
             $response = $response->withHeader('Access-Control-Allow-Credentials', 'true');
-        }
-
-        if ($privateNetwork === 'true') {
-            $response = $response->withHeader('Access-Control-Allow-Private-Network', 'true');
         }
 
         return $this->addVary($response, ...$vary);
@@ -198,16 +190,8 @@ final readonly class CorsMiddleware implements MiddlewareInterface
         }
 
         if (in_array('*', $this->config->exposedHeaders, true)) {
-            if (!$this->config->allowCredentials) {
-                return '*';
-            }
-
-            $explicit = array_values(array_filter(
-                $this->config->exposedHeaders,
-                static fn(string $header): bool => $header !== '*',
-            ));
-
-            return $explicit === [] ? null : implode(', ', $explicit);
+            // CorsConfiguration rejects this wildcard when credentials are enabled.
+            return '*';
         }
 
         return implode(', ', $this->config->exposedHeaders);

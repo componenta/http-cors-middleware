@@ -9,6 +9,7 @@ use Componenta\Http\Middleware\Cors\CorsMiddleware;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use Nyholm\Psr7\ServerRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -261,7 +262,6 @@ final class CorsMiddlewareTest extends TestCase
     {
         $middleware = $this->middleware(new CorsConfiguration(
             allowedOrigins: ['https://app.example'],
-            allowPrivateNetwork: true,
         ));
         foreach ([
             ['Origin' => '', 'Access-Control-Request-Method' => 'POST'],
@@ -356,45 +356,34 @@ final class CorsMiddlewareTest extends TestCase
         self::assertSame(403, $response->getStatusCode());
     }
 
-    public function testPrivateNetworkPermissionVariesOnRequestHeader(): void
+    /** @return iterable<string, array{string}> */
+    public static function privateNetworkValues(): iterable
     {
-        $middleware = $this->middleware(new CorsConfiguration(
-            allowedOrigins: ['https://app.example'],
-            allowedMethods: ['POST'],
-            allowPrivateNetwork: true,
-        ));
-
-        $response = $middleware->process(
-            (new ServerRequest('OPTIONS', 'https://api.example/data'))
-                ->withHeader('Origin', 'https://app.example')
-                ->withHeader('Access-Control-Request-Method', 'POST')
-                ->withHeader('Access-Control-Request-Private-Network', 'true'),
-            new CorsHandler(new Response(500)),
-        );
-
-        self::assertSame('true', $response->getHeaderLine('Access-Control-Allow-Private-Network'));
-        self::assertStringContainsString(
-            'Access-Control-Request-Private-Network',
-            $response->getHeaderLine('Vary'),
-        );
+        yield 'requested' => ['true'];
+        yield 'false' => ['false'];
+        yield 'unrecognized' => ['other'];
     }
 
-    public function testPrivateNetworkRequestIsRejectedWhenNotEnabled(): void
+    #[DataProvider('privateNetworkValues')]
+    public function testPrivateNetworkPreflightIsRejectedAndVariesOnTheRequestHeader(string $value): void
     {
         $middleware = $this->middleware(new CorsConfiguration(
             allowedOrigins: ['https://app.example'],
             allowedMethods: ['POST'],
         ));
 
-        $response = $middleware->process(
-            (new ServerRequest('OPTIONS', 'https://api.example/data'))
-                ->withHeader('Origin', 'https://app.example')
-                ->withHeader('Access-Control-Request-Method', 'POST')
-                ->withHeader('Access-Control-Request-Private-Network', 'true'),
-            new CorsHandler(new Response(500)),
-        );
-
+        $handler = new CorsHandler(new Response(500));
+        $request = (new ServerRequest('OPTIONS', 'https://api.example/data'))
+            ->withHeader('Origin', 'https://app.example')
+            ->withHeader('Access-Control-Request-Method', 'POST');
+        $response = $middleware->process($request->withHeader('Access-Control-Request-Private-Network', $value), $handler);
         self::assertSame(403, $response->getStatusCode());
+        self::assertSame('no-store', $response->getHeaderLine('Cache-Control'));
+        self::assertFalse($response->hasHeader('Access-Control-Allow-Private-Network'));
+        $regular = $middleware->process($request, $handler);
+        self::assertSame(204, $regular->getStatusCode());
+        self::assertSame($regular->getHeader('Vary'), $response->getHeader('Vary'));
+        self::assertSame(0, $handler->calls);
         self::assertStringContainsString(
             'Access-Control-Request-Private-Network',
             $response->getHeaderLine('Vary'),

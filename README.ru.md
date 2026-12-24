@@ -76,12 +76,9 @@ new CorsConfiguration(
 
 `Access-Control-Expose-Headers: *` с credentials запрещён, потому что Fetch трактует `*` в credential mode как literal value, а не wildcard.
 
-## Совместимость с legacy Private Network Access
+## Запросы Private Network Access
 
-`allowPrivateNetwork` оставлен для совместимости со старым preflight-механизмом Private Network Access (PNA). Legacy PNA требует точный non-opaque origin. Запрос `Access-Control-Request-Private-Network: true` при выключенном compatibility mode получает 403, а ответ варьируется по этому заголовку, когда он влияет на результат.
-
-Актуальный Local Network Access (LNA) заменяет старую PNA-модель на browser permission. Поэтому `allowPrivateNetwork` **не является** текущей LNA-авторизацией или security boundary; обычная авторизация и CSRF-защита остаются обязательными.
-
+Параметр `allowPrivateNetwork` удалён. Уберите его из вызовов `CorsConfiguration`. На предварительный запрос с полем `Access-Control-Request-Private-Network` middleware отвечает 403 независимо от значения поля. В ответе присутствует `Vary` с именем этого поля.
 ## Владение CORS headers
 
 Middleware удаляет CORS headers, возвращённые downstream handler, и строит их заново только из централизованной policy. Это не позволяет обработчику случайно или намеренно обойти policy через `Access-Control-Allow-Origin: *`.
@@ -111,7 +108,7 @@ GitHub Actions проверяет:
 
 Список разрешённых методов применяется также к фактическим ответам, а не только к preflight. Запрос при этом может быть выполнен приложением, но ответ не содержит разрешающих CORS-заголовков. IPv6-адреса origin сравниваются в каноническом представлении; в разрешённом ответе отражается проверенное исходное значение Origin.
 
-Middleware определяет разрешающие CORS-заголовки как для ответов приложения, так и для собственных ответов фабрики. `Vary` preflight включает заголовок запроса Private Network даже при его отсутствии или отключённой поддержке.
+Middleware определяет разрешающие CORS-заголовки как для ответов приложения, так и для собственных ответов фабрики. В `Vary` каждого предварительного ответа включается `Access-Control-Request-Private-Network`, даже если запрос не содержал этого поля.
 
 ## Переход на 4.x
 

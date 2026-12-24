@@ -57,25 +57,15 @@ final class CorsConfigurationTest extends TestCase
         new CorsConfiguration(maxAge: -1);
     }
 
-    #[DataProvider('privateNetworkUnsafeOrigins')]
-    public function testPrivateNetworkAccessRequiresExplicitOrigin(string $origin): void
+    public function testAllowedOriginsAreIndependentOfCallerReferences(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $origin = 'https://app.example';
+        $config = new CorsConfiguration(allowedOrigins: [&$origin]);
+        $origin = 'https://other.example';
 
-        new CorsConfiguration(
-            allowedOrigins: [$origin],
-            allowPrivateNetwork: true,
-        );
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function privateNetworkUnsafeOrigins(): iterable
-    {
-        yield 'wildcard' => ['*'];
-        yield 'opaque null' => ['null'];
-        yield 'subdomain wildcard' => ['https://*.example.com'];
+        self::assertSame(['https://app.example'], $config->allowedOrigins);
+        self::assertTrue($config->allowsOrigin(Origin::fromSerialized('https://app.example') ?? self::fail()));
+        self::assertFalse($config->allowsOrigin(Origin::fromSerialized($origin) ?? self::fail()));
     }
 
     public function testMethodMatchingIsCaseSensitiveAndDefaultDeny(): void

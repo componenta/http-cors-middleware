@@ -37,7 +37,6 @@ final readonly class CorsConfiguration
      * @param array<array-key, mixed> $allowedMethods
      * @param array<array-key, mixed> $allowedHeaders
      * @param array<array-key, mixed> $exposedHeaders
-     * @param bool $allowPrivateNetwork Legacy PNA-preflight compatibility only; current LNA is permission-based.
      */
     public function __construct(
         array $allowedOrigins = [],
@@ -46,7 +45,6 @@ final readonly class CorsConfiguration
         array $exposedHeaders = [],
         public ?int $maxAge = null,
         public bool $allowCredentials = false,
-        public bool $allowPrivateNetwork = false,
     ) {
         if ($maxAge !== null && $maxAge < 0) {
             throw new InvalidArgumentException('Access-Control-Max-Age must be non-negative.');
@@ -73,10 +71,6 @@ final readonly class CorsConfiguration
                     'Credentialed CORS requires explicit exposed response headers; "*" is not a wildcard.',
                 );
             }
-        }
-
-        if ($allowPrivateNetwork && $this->hasOriginWildcard()) {
-            throw new InvalidArgumentException('Private Network Access requires explicit non-opaque origins.');
         }
     }
 

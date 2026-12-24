@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Removed the legacy `allowPrivateNetwork` option. Preflights containing `Access-Control-Request-Private-Network` now always return 403. The field remains in `Vary` for preflight responses.
+
 ## v4.0.0
 
 - Require Componenta HTTP 2 and use its public `Componenta\Http\Origin` type and method validation. Replace imports of the removed `Componenta\Http\Middleware\Cors\Origin` class.

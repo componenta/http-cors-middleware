@@ -96,22 +96,9 @@ new CorsConfiguration(
 
 Wildcard methods or request headers may still be configured intentionally. In credential mode they are reflected as the concrete requested method/header names rather than emitted as `*`.
 
-## Legacy Private Network Access compatibility
+## Private Network Access requests
 
-`allowPrivateNetwork` implements the legacy Private Network Access (PNA) preflight headers for compatibility with clients that still send them:
-
-```php
-new CorsConfiguration(
-    allowedOrigins: ['https://admin.example.com'],
-    allowedMethods: ['POST'],
-    allowPrivateNetwork: true,
-);
-```
-
-Legacy PNA requires an explicit non-opaque origin. If a preflight sends `Access-Control-Request-Private-Network: true` while this compatibility mode is disabled, the middleware rejects it. Responses vary on `Access-Control-Request-Private-Network` whenever that request field can affect the result.
-
-Current Local Network Access (LNA) replaces the old PNA preflight design with a browser permission model. Therefore `allowPrivateNetwork` is **not** a current LNA authorization or security boundary; application authorization and CSRF defenses remain mandatory.
-
+Remove the `allowPrivateNetwork` argument from calls to `CorsConfiguration`. The middleware returns 403 for preflights containing `Access-Control-Request-Private-Network` regardless of its value. Preflight responses include the field name in `Vary`.
 ## Response ownership
 
 The middleware owns all CORS response fields. After the application handler returns, existing downstream values such as:
@@ -157,7 +144,7 @@ The normative CORS processing model is defined by the WHATWG Fetch Living Standa
 
 The configured method allowlist applies to response exposure on actual requests as well as preflight. Disallowed simple requests still reach the application; their responses omit CORS permission headers. Use application authentication, authorization and CSRF protection independently.
 
-The middleware is the sole owner of CORS permission headers on both downstream and factory-created responses. Preflight `Vary` includes the private-network request header even when absent or disabled, because its presence can alter the result.
+The middleware owns the CORS permission headers on both downstream and factory-created responses. Preflight `Vary` includes the private-network request header even when absent because its presence changes the result.
 
 ## Migration to 4.x
 
