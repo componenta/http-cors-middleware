@@ -36,6 +36,30 @@ final class CorsMiddlewareTest extends TestCase
         self::assertSame(1, $handler->calls);
     }
 
+    /** @return iterable<string, array{list<string>, bool, string}> */
+    public static function exposurePolicies(): iterable
+    {
+        yield 'named fields with credentials' => [['X-Page', 'X-Total', 'x-page'], true, 'x-page, x-total'];
+        yield 'all fields on a public response' => [['*'], false, '*'];
+    }
+
+    /** @param list<string> $fields */
+    #[DataProvider('exposurePolicies')]
+    public function testActualResponseReplacesDownstreamExposure(array $fields, bool $credentials, string $expected): void
+    {
+        $middleware = $this->middleware(new CorsConfiguration(
+            allowedOrigins: ['https://app.example'],
+            exposedHeaders: $fields,
+            allowCredentials: $credentials,
+        ));
+        $response = $middleware->process(
+            (new ServerRequest('GET', 'https://api.example/data'))->withHeader('Origin', 'https://app.example'),
+            new CorsHandler(new Response(200, ['Access-Control-Expose-Headers' => 'X-Old'])),
+        );
+
+        self::assertSame([$expected], $response->getHeader('Access-Control-Expose-Headers'));
+    }
+
     public function testDisallowedOriginCannotReuseDownstreamCorsHeaders(): void
     {
         $middleware = $this->middleware(new CorsConfiguration(
@@ -199,6 +223,26 @@ final class CorsMiddlewareTest extends TestCase
 
         self::assertSame(204, $response->getStatusCode());
         self::assertSame('x-Custom', $response->getHeaderLine('Access-Control-Allow-Methods'));
+    }
+
+    public function testPublicWildcardPreflightKeepsWildcardsForOrdinaryRequestHeaders(): void
+    {
+        $middleware = $this->middleware(new CorsConfiguration(
+            allowedOrigins: ['*'],
+            allowedMethods: ['*'],
+            allowedHeaders: ['*'],
+        ));
+        $response = $middleware->process(
+            (new ServerRequest('OPTIONS', 'https://api.example/data'))
+                ->withHeader('Origin', 'https://app.example')
+                ->withHeader('Access-Control-Request-Method', 'PATCH')
+                ->withHeader('Access-Control-Request-Headers', 'X-Page, Content-Type'),
+            new CorsHandler(new Response(500)),
+        );
+
+        self::assertSame(204, $response->getStatusCode());
+        self::assertSame('*', $response->getHeaderLine('Access-Control-Allow-Methods'));
+        self::assertSame('*', $response->getHeaderLine('Access-Control-Allow-Headers'));
     }
 
     public function testAuthorizationIsExplicitWhenAllowedHeadersUsesWildcard(): void

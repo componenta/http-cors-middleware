@@ -13,6 +13,10 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
+use function implode;
+use function in_array;
+use function trim;
+
 final readonly class CorsMiddleware implements MiddlewareInterface
 {
     private const array CONTROLLED_RESPONSE_HEADERS = [

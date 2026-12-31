@@ -9,6 +9,8 @@ use Componenta\Http\HttpToken;
 use Componenta\Http\Origin;
 use InvalidArgumentException;
 
+use function in_array;
+
 final readonly class CorsConfiguration
 {
     /** @var list<string> */
